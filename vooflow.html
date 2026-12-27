@@ -1,0 +1,648 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VooFlow</title>
+
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700&display=swap" rel="stylesheet">
+
+<style>
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent !important;
+    color-scheme: only light;
+}
+
+#wrap {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    margin-left: -210px;
+    width: 420px;
+    height: 80px;
+    z-index: 2;
+    visibility: hidden;
+    filter: drop-shadow(0 8px 16px #0003);
+    font-family: Satoshi, system-ui, sans-serif;
+    letter-spacing: -.06em;
+}
+
+#pill {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #0b0b0d;
+    color: #fff;
+}
+
+#pill > * {
+    position: absolute;
+}
+
+#mic {
+    left: 47px;
+    top: 10px;
+    width: 32px;
+    height: 46px;
+}
+
+#tilt {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 0 0 #0000);
+}
+
+#info {
+    left: 89px;
+    top: 13px;
+    display: grid;
+    gap: 3px;
+    line-height: 1;
+}
+
+#info strong {
+    font-size: 19px;
+    font-weight: 700;
+}
+
+#info span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #a1a1a8;
+    font-variant-numeric: tabular-nums;
+}
+
+#info em {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff3b30;
+    box-shadow: 0 0 8px #ff3b30;
+    animation: blink 1.6s ease-in-out infinite;
+}
+
+@keyframes blink {
+    50% { opacity: .35; }
+}
+
+#wave i {
+    position: absolute;
+    top: 19px;
+    width: 4px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+}
+
+#wave b {
+    display: block;
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: #505052;
+}
+
+#close {
+    left: 336px;
+    top: 14px;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    cursor: pointer;
+    background: #232327;
+    display: grid;
+    place-items: center;
+}
+
+#close:hover {
+    background: #34343a;
+}
+
+#close:focus-visible {
+    outline: 2px solid #7aa7ff;
+    outline-offset: 2px;
+}
+
+#close svg {
+    width: 14px;
+    height: 14px;
+    stroke: #fff;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+/* Full-screen rainbow edge glow */
+
+#glow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 1;
+
+    --fade:
+        #000,
+        #000b 4px,
+        #0007 12px,
+        #0003 26px,
+        #0001 42px,
+        #0000 60px,
+        #0000 calc(100% - 60px),
+        #0001 calc(100% - 42px),
+        #0003 calc(100% - 26px),
+        #0007 calc(100% - 12px),
+        #000b calc(100% - 4px),
+        #000;
+
+    -webkit-mask-image:
+        linear-gradient(90deg, var(--fade)),
+        linear-gradient(var(--fade));
+
+    mask-image:
+        linear-gradient(90deg, var(--fade)),
+        linear-gradient(var(--fade));
+}
+
+#glow::before,
+#glow::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150vmax;
+    height: 150vmax;
+    margin: -75vmax 0 0 -75vmax;
+    will-change: transform;
+}
+
+#glow::before {
+    background: conic-gradient(
+        #4285f4,
+        #8b5cf6,
+        #ec4899,
+        #fbbc04,
+        #34d399,
+        #22d3ee,
+        #4285f4
+    );
+    animation: turn 7s linear infinite;
+}
+
+#glow::after {
+    background: conic-gradient(
+        #0000,
+        #a855f7,
+        #0000,
+        #3b82f6,
+        #0000,
+        #fb7185,
+        #0000
+    );
+    animation: turn 4.5s linear infinite reverse;
+}
+
+@keyframes turn {
+    to { transform: rotate(360deg); }
+}
+</style>
+</head>
+
+<body>
+
+<div id="glow"></div>
+
+<div id="wrap">
+    <div id="pill">
+
+        <div id="mic" class="item" aria-hidden="true">
+            <svg id="tilt" viewBox="105 45 86 148">
+                <defs>
+                    <linearGradient id="m">
+                        <stop stop-color="#55585c"/>
+                        <stop offset=".3" stop-color="#fafbfc"/>
+                        <stop offset=".6" stop-color="#85898d"/>
+                        <stop offset=".8" stop-color="#e4e6e8"/>
+                        <stop offset="1" stop-color="#46494c"/>
+                    </linearGradient>
+
+                    <radialGradient id="g">
+                        <stop stop-color="#fff" stop-opacity=".9"/>
+                        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                    </radialGradient>
+
+                    <clipPath id="hc">
+                        <rect x="123" y="49" width="50" height="109" rx="25"/>
+                    </clipPath>
+
+                    <pattern id="p" width="5" height="8" patternUnits="userSpaceOnUse">
+                        <circle cx="1.5" cy="2" r="1.5" fill="#222528"/>
+                        <circle cx="4" cy="6" r="1.5" fill="#222528"/>
+                    </pattern>
+                </defs>
+
+                <path d="M135 176H161L183 188Q183 192 178 192H118Q113 192 113 188Z" fill="url(#m)"/>
+                <path d="M142 160h12v18h-12z" fill="url(#m)"/>
+                <path d="M115 106V135C115 176 181 176 181 135V106" fill="none" stroke="#b4b8bc" stroke-width="8" stroke-linecap="round"/>
+                <rect x="123" y="49" width="50" height="109" rx="25" fill="url(#m)"/>
+                <rect x="126" y="54" width="44" height="45" rx="19" fill="url(#p)"/>
+                <path d="M123 101h50v8h-50zM123 116h50v5h-50z" fill="#3c3f43"/>
+
+                <g clip-path="url(#hc)">
+                    <circle id="glare" cx="148" cy="90" r="42" fill="url(#g)" opacity="0"/>
+                </g>
+            </svg>
+        </div>
+
+        <div id="info" class="item">
+            <strong>VooFlow</strong>
+            <span>
+                <em></em>
+                <time id="time">0:00</time>
+            </span>
+        </div>
+
+        <div id="wave" style="position:static"></div>
+
+        <button id="close" aria-label="Close VooFlow">
+            <svg viewBox="0 0 14 14">
+                <path d="M2 2L12 12M12 2L2 12"/>
+            </svg>
+        </button>
+
+    </div>
+</div>
+
+<script src="gsap.min.js"></script>
+
+<script>
+const $ = s => document.querySelector(s);
+
+const wrap = $('#wrap');
+const pill = $('#pill');
+const glow = $('#glow');
+const close_ = $('#close');
+
+const bars = Array.from({length: 19}, (_, i) => {
+    const el = $('#wave').appendChild(document.createElement('i'));
+    el.className = 'item';
+    el.style.left = 191 + i * 7 + 'px';
+
+    return {
+        bar: el.appendChild(document.createElement('b')),
+        level: 4
+    };
+});
+
+const items = gsap.utils.toArray('.item');
+
+const CX = 355;
+const CY = 33;
+
+const FULL = { l: 34, r: 386, h: 66 };
+const SEED = { l: 160, r: 260, h: 8 };
+
+const shape = {...SEED};
+
+function draw() {
+    const t = shape.l - 12;
+    const u = shape.r + 12;
+    const h = Math.max(0, shape.h);
+
+    const q = Math.min(h, (u - t) / 1.4);
+    const m = .23 * q / (h || 1);
+    const f = q * .12;
+    const c = q * .25;
+    const bx = m * h;
+
+    pill.style.clipPath =
+        `path("M${t-f*1.3} 0H${u+f*1.3}` +
+        `Q${u} 0 ${u-m*f} ${f}L${u-m*(h-c)} ${h-c}` +
+        `C${u-bx+m*c*.35} ${h-c*.35} ${u-bx-c*.35} ${h} ${u-bx-c} ${h}` +
+        `H${t+bx+c}C${t+bx+c*.35} ${h} ${t+bx-m*c*.35} ${h-c*.35} ${t+m*(h-c)} ${h-c}` +
+        `L${t+m*f} ${f}Q${t} 0 ${t-f*1.3} 0Z")`;
+}
+
+const num = (el, p) => parseFloat(getComputedStyle(el)[p]);
+
+const toX = (i, el) =>
+    CX - num(el, 'left') - num(el, 'width') / 2;
+
+const toY = (i, el) =>
+    CY - num(el, 'top') - num(el, 'height') / 2;
+
+let isOpen = false;
+let seconds = 0;
+let tl, tl2;
+
+const END = FULL.l + 25;
+
+function roll(toXPos, endShape) {
+    const from = {
+        ...shape,
+        x: CX + gsap.getProperty(close_, 'x')
+    };
+
+    const centres = items.map(el => CX - toX(0, el));
+    const p = {k: 0};
+
+    const mix = (a, b) => a + (b - a) * p.k;
+
+    return gsap.to(p, {
+        k: 1,
+        duration: .9,
+        ease: 'power2.inOut',
+
+        onUpdate() {
+            const x = mix(from.x, toXPos);
+
+            Object.assign(shape, {
+                l: mix(from.l, endShape.l),
+                r: mix(from.r, endShape.r),
+                h: mix(from.h, endShape.h)
+            });
+
+            draw();
+
+            gsap.set(close_, {
+                x: x - CX,
+                rotation: (x - CX) / 19 * 180 / Math.PI
+            });
+
+            items.forEach((el, i) => {
+                const f = gsap.utils.clamp(
+                    0, 1,
+                    (x - centres[i] - 8) / 26
+                );
+
+                gsap.set(el, {
+                    x: 0,
+                    y: 0,
+                    opacity: f,
+                    scale: .5 + .5 * f,
+                    filter: `blur(${4 * (1 - f)}px)`
+                });
+            });
+        }
+    });
+}
+
+function open() {
+    if (isOpen) return;
+
+    tl?.kill();
+    tl2?.kill();
+
+    isOpen = true;
+
+    const hidden = wrap.style.visibility !== 'visible';
+
+    if (hidden) {
+        seconds = 0;
+        past.fill(4);
+
+        Object.assign(shape, {
+            l: END,
+            r: END,
+            h: 0
+        });
+
+        draw();
+
+        gsap.set(items, {opacity: 0});
+
+        gsap.set(close_, {
+            x: END - CX,
+            y: -CY,
+            scale: 0,
+            opacity: 0,
+            rotation: (END - CX) / 19 * 180 / Math.PI
+        });
+
+        gsap.set(glow, {scale: 1.08});
+    }
+
+    wrap.style.visibility = 'visible';
+    glow.style.visibility = 'visible';
+
+    const x = CX + gsap.getProperty(close_, 'x');
+    const drop = hidden ? .32 : .15;
+
+    tl = gsap.timeline()
+        .to(glow, {
+            opacity: 1,
+            scale: 1,
+            duration: 1.1,
+            ease: 'power2.out'
+        }, 0)
+
+        .to(shape, {
+            l: FULL.l,
+            r: x + 25,
+            h: 62,
+            duration: drop,
+            ease: 'back.out(1.6)',
+            onUpdate: draw
+        }, 0)
+
+        .to(close_, {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: drop,
+            ease: 'back.out(1.6)'
+        }, 0)
+
+        .call(() => {
+            tl2 = roll(CX, FULL);
+        }, null, drop);
+}
+
+function close() {
+    if (!isOpen) return;
+
+    isOpen = false;
+
+    tl?.kill();
+    tl2?.kill();
+
+    tl = gsap.timeline({
+        onComplete: () => {
+            wrap.style.visibility = 'hidden';
+            glow.style.visibility = 'hidden';
+        }
+    })
+    .to(close_, {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: .15
+    }, 0)
+
+    .add(
+        roll(END, {
+            l: FULL.l,
+            r: END + 25,
+            h: 62
+        }),
+        0
+    )
+
+    .to(shape, {
+        l: END,
+        r: END,
+        h: 0,
+        duration: .32,
+        ease: 'back.in(1.6)',
+        onUpdate: draw
+    }, .92)
+
+    .to(close_, {
+        scale: 0,
+        y: -CY,
+        opacity: 0,
+        duration: .32,
+        ease: 'back.in(1.6)'
+    }, .92)
+
+    .to(glow, {
+        opacity: 0,
+        scale: 1.08,
+        duration: .7,
+        ease: 'power2.inOut'
+    }, .55);
+}
+
+/* Python calls these functions through Qt WebEngine. */
+window.vooflowOpen = open;
+window.vooflowClose = close;
+
+/* Actual microphone volume comes from Python. */
+const past = Array(19).fill(4);
+
+let loudest = 0;
+let waited = 0;
+
+window.setMicLevel = function(level) {
+    loudest = Math.max(loudest, Number(level) || 0);
+};
+
+/* Waveform animation */
+gsap.ticker.add((t, dt) => {
+    if (!isOpen) return;
+
+    seconds += dt / 1000;
+
+    $('#time').textContent =
+        `${seconds / 60 | 0}:${String(seconds % 60 | 0).padStart(2, '0')}`;
+
+    waited += dt;
+
+    if (waited >= 80) {
+        const level = gsap.utils.clamp(
+            0,
+            1,
+            (loudest - .008) * 6
+        );
+
+        past.push(4 + 24 * level);
+        past.shift();
+
+        waited %= 80;
+        loudest = 0;
+    }
+
+    bars.forEach((b, i) => {
+        b.level += (past[i] - b.level) * Math.min(1, dt / 35);
+        b.bar.style.height = b.level + 'px';
+    });
+});
+
+/* Close button asks Python to stop recording. */
+close_.addEventListener('click', () => {
+    console.log('VOOFLOW_CLOSE_REQUEST');
+    close();
+});
+
+/* Microphone tilt effect */
+const mic = $('#mic');
+const tilt = $('#tilt');
+const glare = $('#glare');
+
+gsap.set(tilt, {
+    transformPerspective: 160,
+    transformOrigin: '50% 50%'
+});
+
+mic.addEventListener('pointermove', e => {
+    const b = mic.getBoundingClientRect();
+
+    const x = gsap.utils.clamp(
+        -1, 1,
+        (e.clientX - b.left) / b.width * 2 - 1
+    );
+
+    const y = gsap.utils.clamp(
+        -1, 1,
+        (e.clientY - b.top) / b.height * 2 - 1
+    );
+
+    gsap.to(tilt, {
+        rotationX: -y * 24,
+        rotationY: x * 32,
+        scale: 1.18,
+        duration: .45,
+        ease: 'power3.out',
+        filter: `drop-shadow(${-x * 4}px ${4 - y * 3}px 4px #000c)`,
+        overwrite: 'auto'
+    });
+
+    gsap.to(glare, {
+        attr: {
+            cx: 148 + x * 22,
+            cy: 100 + y * 45
+        },
+        opacity: .75,
+        duration: .3,
+        overwrite: 'auto'
+    });
+});
+
+mic.addEventListener('pointerleave', () => {
+    gsap.to(tilt, {
+        rotationX: 0,
+        rotationY: 0,
+        scale: 1,
+        filter: 'drop-shadow(0px 0px 0px #0000)',
+        duration: 1,
+        ease: 'elastic.out(1,0.45)',
+        overwrite: 'auto'
+    });
+
+    gsap.to(glare, {
+        opacity: 0,
+        duration: .4,
+        overwrite: 'auto'
+    });
+});
+
+</script>
+</body>
+</html>

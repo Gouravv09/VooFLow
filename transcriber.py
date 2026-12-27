@@ -1,7 +1,7 @@
 import whisper
 
 # Load whisper model
-model = whisper.load_model("base")
+model = whisper.load_model("small")
 
 def transcribe_audio(audio_file):
     result = model.transcribe(
