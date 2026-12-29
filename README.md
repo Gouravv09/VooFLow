@@ -1,112 +1,143 @@
-# VooFlow 🎙️
+# VooFlow
 
-**Your voice. Your words. Anywhere you type.**
+### Local AI-powered voice typing for Windows
 
-VooFlow is a lightweight, local-first voice typing application for Windows. It converts speech into text using OpenAI Whisper running locally on your machine and automatically pastes the transcription into your active application.
+VooFlow is a desktop voice-typing application designed to turn speech into text directly on your computer. It combines a global keyboard shortcut, microphone capture, local speech recognition with OpenAI Whisper, and a compact floating interface.
 
-The goal is simple: make voice typing faster, more convenient, and private without depending on cloud-based transcription services.
+The goal is simple: start speaking from any application, stop recording with the same shortcut, and have the transcription inserted into the currently focused text field.
 
-## ✨ Features
+---
 
-- **Global Keyboard Shortcut** – Start and stop recording from anywhere using `Ctrl + Alt + Space`.
-- **Local Speech Recognition** – Uses OpenAI Whisper to transcribe audio locally.
-- **Automatic Text Pasting** – Transcribed text is automatically copied and pasted into the currently focused application.
-- **Floating Dynamic Island UI** – A compact interface that displays recording status.
-- **Live Audio Visualization** – Animated waveform responds to microphone input.
-- **Recording Status** – Visual indicators distinguish recording and idle states.
-- **Privacy Focused** – Audio transcription runs locally rather than sending recordings to a cloud transcription API.
+## Preview
 
-## 🛠️ Tech Stack
+### VooFlow desktop interface
+
+![VooFlow desktop interface](assets/vooflow-desktop.webp)
+
+### Floating Dynamic Island interface
+
+![VooFlow floating interface](assets/vooflow-island.webp)
+
+---
+
+## Features
+
+- **Global keyboard shortcut** — activate voice recording without opening the application window.
+- **Local speech recognition** — uses OpenAI Whisper to transcribe audio on the computer.
+- **Floating interface** — a compact, top-centre Dynamic Island-inspired interface.
+- **Live audio visualisation** — waveform animation responds to microphone input.
+- **Recording indicator and timer** — shows the current recording state and elapsed time.
+- **Clipboard integration** — transcription is copied and pasted into the active application.
+- **Background operation** — designed to remain available while working in other applications.
+- **Windows desktop support** — built with Python and PySide6.
+
+## How it works
+
+1. Launch VooFlow.
+2. Press `Ctrl + Alt + Space` to start recording.
+3. Speak naturally into your microphone.
+4. Press `Ctrl + Alt + Space` again to stop recording.
+5. VooFlow processes the audio using the local Whisper model.
+6. The resulting text is copied and pasted into the active text field.
+
+Use `Ctrl + Alt + Q` to exit the application.
+
+## Technology stack
 
 | Technology | Purpose |
-|---|---|
+| --- | --- |
 | Python | Core application logic |
-| OpenAI Whisper | Speech-to-text |
-| PySide6 | Desktop application |
-| HTML, CSS & JavaScript | Floating UI |
-| GSAP | UI animations |
-| SoundDevice | Microphone recording |
-| NumPy & SciPy | Audio processing |
-| Keyboard | Global keyboard shortcuts |
-| Pyperclip & PyAutoGUI | Automatic text pasting |
-| FFmpeg | Audio processing support |
+| OpenAI Whisper | Local speech-to-text transcription |
+| PySide6 | Desktop window and application framework |
+| HTML, CSS and JavaScript | Floating interface |
+| GSAP | Interface animations |
+| SoundDevice | Microphone audio capture |
+| NumPy and SciPy | Audio processing and WAV file handling |
+| PyAutoGUI | Keyboard automation and text pasting |
+| Pyperclip | Clipboard integration |
+| PyInstaller | Windows executable packaging |
 
-## ⚙️ Getting Started
+## Installation and development
+
+### Requirements
+
+- Windows 10 or Windows 11
+- Python
+- A working microphone
+- FFmpeg installed and available on `PATH`
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Gouravv09/VooFLow.git
+git clone https://github.com/gouravv09/VooFLow.git
 cd VooFLow
 ```
 
-### 2. Create a virtual environment
+### 2. Create and activate a virtual environment
 
 ```bash
 python -m venv venv
-```
-
-Activate it on Windows:
-
-```powershell
-venv\Scripts\activate
+venv\\Scripts\\activate
 ```
 
 ### 3. Install dependencies
 
 ```bash
-python -m pip install openai-whisper sounddevice numpy scipy keyboard pyperclip pyautogui PySide6
+python -m pip install -r requirements.txt
 ```
-
-Make sure FFmpeg is installed and available in your system PATH.
 
 ### 4. Run VooFlow
 
-Open PowerShell as Administrator and execute:
+Run the desktop application:
 
 ```bash
 python desktop_ui.py
 ```
 
-## ⌨️ Keyboard Shortcuts
+The global keyboard hook may require running the terminal with administrator privileges on Windows.
 
-| Shortcut | Action |
-|---|---|
-| `Ctrl + Alt + Space` | Start / Stop recording |
-| `Ctrl + Alt + Q` | Exit VooFlow |
+## Build the Windows executable
 
-## 🔄 How It Works
+The project uses PyInstaller for packaging. A one-folder build can be created with:
 
-1. Press the global keyboard shortcut.
-2. VooFlow starts recording through your microphone.
-3. Speak naturally.
-4. Press the shortcut again to stop recording.
-5. Whisper processes the recorded audio locally.
-6. The transcribed text is automatically pasted into your active text field.
+```bash
+python -m PyInstaller --noconfirm --clean --windowed --onedir --name VooFlow --add-data "vooflow.html:." --add-data "gsap.min.js:." desktop_ui.py
+```
 
-## 🔒 Privacy
+The packaged application will be created inside the `dist` directory.
 
-VooFlow is designed around local processing. Its speech recognition uses a locally loaded Whisper model, so audio does not need to be uploaded to an external transcription API.
+## Project structure
 
-## 🚧 Project Status
+```text
+VooFlow/
+├── assets/
+│   ├── vooflow-desktop.webp
+│   └── vooflow-island.webp
+├── desktop_ui.py
+├── transcriber.py
+├── vooflow.html
+├── gsap.min.js
+├── requirements.txt
+├── VooFlow.spec
+└── README.md
+```
 
-VooFlow is currently under active development.
+## Privacy
 
-Planned improvements include:
+VooFlow is designed around local audio processing. Audio is sent to the local Whisper model for transcription rather than relying on a hosted speech-to-text API. Microphone access is used when recording is active.
 
-- Improved transcription accuracy.
-- Better multilingual speech recognition.
-- More refined desktop animations.
-- Windows executable packaging.
-- Improved application stability and performance.
-- Additional customization options.
+## Development status
 
-## 🎯 Project Goal
+VooFlow is under active development. The desktop interface, global shortcut handling, microphone capture, and local transcription pipeline are being developed and tested. Packaging and background-use behaviour are also being refined.
 
-The long-term goal is to build a smooth, minimal, and reliable voice typing experience for Windows — one that feels like a natural extension of the operating system.
+## Future improvements
+
+- Reliable automatic launch when Windows starts.
+- More robust focus handling when pasting transcriptions into other applications.
+- Improved application lifecycle and exit behaviour.
+- Further performance and packaging optimisation.
+- Additional language transcription improvements.
 
 ---
 
-**Built with Python, curiosity, and a lot of experimentation.**
-
-⭐ If you find this project interesting, consider starring the repository.
+**VooFlow — Speak. Transcribe. Flow.**
