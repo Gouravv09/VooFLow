@@ -1,4 +1,3 @@
-
 import sys
 import os
 import time
@@ -26,7 +25,9 @@ from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 
 SAMPLE_RATE = 44100
 AUDIO_FILE = Path(__file__).parent / "recording_saved.wav"
+
 HOTKEY = "ctrl+alt+space"
+EXIT_HOTKEY = "ctrl+alt+q"
 
 
 # ---------------- BRIDGE ----------------
@@ -34,12 +35,15 @@ HOTKEY = "ctrl+alt+space"
 class HotkeyBridge(QObject):
     toggle = Signal()
     volume = Signal(float)
+    quit = Signal()
 
 
 class DebugPage(QWebEnginePage):
+
     closeRequested = Signal()
 
     def javaScriptConsoleMessage(self, level, message, line, source):
+
         if message == "VOOFLOW_CLOSE_REQUEST":
             self.closeRequested.emit()
         else:
@@ -58,9 +62,13 @@ class VooFlowWindow(QWebEngineView):
         self.stream = None
         self.audio_chunks = []
 
+        self.shutting_down = False
+
         self.bridge = HotkeyBridge()
+
         self.bridge.toggle.connect(self.toggle_recording)
         self.bridge.volume.connect(self.update_waveform)
+        self.bridge.quit.connect(self.shutdown)
 
         # Full-screen transparent window
         self.setWindowFlags(
@@ -72,9 +80,11 @@ class VooFlowWindow(QWebEngineView):
         self.setAttribute(
             Qt.WidgetAttribute.WA_TranslucentBackground, True
         )
+
         self.setAttribute(
             Qt.WidgetAttribute.WA_NoSystemBackground, True
         )
+
         self.setAutoFillBackground(False)
 
         self.setStyleSheet(
@@ -84,7 +94,7 @@ class VooFlowWindow(QWebEngineView):
         screen = QApplication.primaryScreen().geometry()
         self.setGeometry(screen)
 
-        # Only the island area should receive mouse clicks.
+        # Island click area
         self.island_left = screen.x() + (screen.width() - 420) // 2
         self.island_top = screen.y()
 
@@ -92,7 +102,9 @@ class VooFlowWindow(QWebEngineView):
         self.page_debug = DebugPage(self)
         self.setPage(self.page_debug)
 
-        self.page().setBackgroundColor(QColor(0, 0, 0, 0))
+        self.page().setBackgroundColor(
+            QColor(0, 0, 0, 0)
+        )
 
         settings = self.settings()
 
@@ -123,10 +135,12 @@ class VooFlowWindow(QWebEngineView):
             QUrl.fromLocalFile(str(html_file.resolve()))
         )
 
-    # Make the full-screen window click-through outside the island.
+    # ---------------- CLICK THROUGH ----------------
+
     def nativeEvent(self, eventType, message):
 
         if sys.platform == "win32":
+
             import ctypes
             from ctypes import wintypes
 
@@ -169,6 +183,7 @@ class VooFlowWindow(QWebEngineView):
         print("HTML loaded:", success)
 
         if not success:
+            print("ERROR: Could not load vooflow.html")
             return
 
         self.page().runJavaScript("""
@@ -185,21 +200,27 @@ class VooFlowWindow(QWebEngineView):
         print("JS STATUS:", result)
 
         self.page_ready = True
+
         print("VooFlow is ready.")
 
     def open_island(self):
 
         if self.page_ready:
-            self.page().runJavaScript("open();")
+            self.page().runJavaScript(
+                "window.vooflowOpen ? window.vooflowOpen() : open();"
+            )
 
     def close_island(self):
 
         if self.page_ready:
-            self.page().runJavaScript("close();")
+            self.page().runJavaScript(
+                "window.vooflowClose ? window.vooflowClose() : close();"
+            )
 
     def update_waveform(self, level):
 
         if self.page_ready and self.recording:
+
             self.page().runJavaScript(
                 f"window.setMicLevel({level:.6f});"
             )
@@ -219,12 +240,16 @@ class VooFlowWindow(QWebEngineView):
 
     def toggle_recording(self):
 
+        if self.shutting_down:
+            return
+
         if not self.page_ready:
             print("Please wait. VooFlow is loading.")
             return
 
         if self.recording:
             self.stop_recording()
+
         else:
             self.start_recording()
 
@@ -235,6 +260,7 @@ class VooFlowWindow(QWebEngineView):
         print("\nStarting microphone...", flush=True)
 
         try:
+
             self.stream = sd.InputStream(
                 samplerate=SAMPLE_RATE,
                 channels=1,
@@ -244,6 +270,7 @@ class VooFlowWindow(QWebEngineView):
             )
 
             self.stream.start()
+
             self.recording = True
 
             self.open_island()
@@ -251,8 +278,10 @@ class VooFlowWindow(QWebEngineView):
             print("RECORDING STARTED", flush=True)
 
         except Exception as error:
+
             self.stream = None
             self.recording = False
+
             print("Recording start error:", error, flush=True)
 
     def stop_recording(self):
@@ -262,22 +291,37 @@ class VooFlowWindow(QWebEngineView):
         self.recording = False
 
         if self.stream is not None:
-            self.stream.stop()
-            self.stream.close()
+
+            try:
+                self.stream.stop()
+                self.stream.close()
+
+            except Exception as error:
+                print("Microphone stop error:", error)
+
             self.stream = None
 
         self.close_island()
 
         if not self.audio_chunks:
+
             print("No audio captured.")
             return
 
-        audio = np.concatenate(self.audio_chunks, axis=0)
+        audio = np.concatenate(
+            self.audio_chunks,
+            axis=0
+        )
 
         audio = np.clip(audio, -1, 1)
+
         audio = (audio * 32767).astype(np.int16)
 
-        write(str(AUDIO_FILE), SAMPLE_RATE, audio)
+        write(
+            str(AUDIO_FILE),
+            SAMPLE_RATE,
+            audio
+        )
 
         print("Audio saved successfully.", flush=True)
         print("Transcribing...", flush=True)
@@ -292,29 +336,75 @@ class VooFlowWindow(QWebEngineView):
     def transcribe_and_paste(self):
 
         try:
+
             text = transcribe_audio(str(AUDIO_FILE))
 
             print("\nTRANSCRIPTION:")
             print(text, flush=True)
 
             if text.strip():
+
                 pyperclip.copy(text)
+
                 time.sleep(0.3)
+
                 pyautogui.hotkey("ctrl", "v")
 
-                print("Text pasted successfully!", flush=True)
+                print(
+                    "Text pasted successfully!",
+                    flush=True
+                )
 
         except Exception as error:
-            print("Transcription error:", error, flush=True)
 
-    # ---------------- CLOSE BUTTON ----------------
+            print(
+                "Transcription error:",
+                error,
+                flush=True
+            )
+
+    # ---------------- CLOSE APPLICATION ----------------
 
     def handle_close_button(self):
 
         print("Close button clicked.")
 
-        if self.recording:
-            self.stop_recording()
+        self.shutdown()
+
+    def shutdown(self):
+
+        if self.shutting_down:
+            return
+
+        self.shutting_down = True
+
+        print("\nClosing VooFlow...", flush=True)
+
+        # Stop recording without launching transcription
+        self.recording = False
+
+        if self.stream is not None:
+
+            try:
+
+                self.stream.stop()
+                self.stream.close()
+
+            except Exception as error:
+
+                print(
+                    "Microphone cleanup error:",
+                    error,
+                    flush=True
+                )
+
+            self.stream = None
+
+        # Remove keyboard hooks
+        keyboard.unhook_all()
+
+        # Exit Qt application
+        QApplication.quit()
 
 
 # ---------------- START APPLICATION ----------------
@@ -322,25 +412,42 @@ class VooFlowWindow(QWebEngineView):
 app = QApplication(sys.argv)
 
 window = VooFlowWindow()
+
 window.show()
 
+# Start/stop recording shortcut
 keyboard.add_hotkey(
-    HOTKEY,
-    lambda: window.bridge.toggle.emit(),
+    hotkey=HOTKEY,
+    callback=lambda: window.bridge.toggle.emit(),
+    suppress=True
+)
+
+# Exit application shortcut
+keyboard.add_hotkey(
+    hotkey=EXIT_HOTKEY,
+    callback=lambda: window.bridge.quit.emit(),
     suppress=True
 )
 
 print("--------------------------------")
 print("VooFlow is running.")
 print("CTRL + ALT + SPACE: Start / Stop")
+print("CTRL + ALT + Q: Exit VooFlow")
 print("--------------------------------")
 
 try:
+
     sys.exit(app.exec())
 
 finally:
+
     keyboard.unhook_all()
 
     if window.stream is not None:
-        window.stream.stop()
-        window.stream.close()
+
+        try:
+            window.stream.stop()
+            window.stream.close()
+
+        except Exception:
+            pass
